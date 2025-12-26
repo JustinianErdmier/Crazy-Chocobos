@@ -1,0 +1,38 @@
+﻿{
+  "schemaVersion": 1,
+  "id": "chocobos",
+  "version": "${version}",
+  "name": "Crazy Chocobos",
+  "description": "Crazy Chocobos mod ported to Fabric.",
+  "authors": [
+    "dragn0007"
+  ],
+  "contact": {
+    "homepage": "https://fabricmc.net/",
+    "sources": "https://github.com/FabricMC/fabric-example-mod"
+  },
+  "license": "All Rights Reserved",
+  "icon": "assets/chocobo_icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.dragn0007.chocobos.CrazyChocobos"
+    ],
+    "client": [
+      "com.dragn0007.chocobos.ChocobosClient"
+    ]
+  },
+  "mixins": [
+    "chocobos.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "geckolib": "*"
+  },
+  "suggests": {
+    "another-mod": "*"
+  }
+}

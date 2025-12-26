@@ -5,34 +5,33 @@ import com.dragn0007.chocobos.entities.EntityTypes;
 import com.dragn0007.chocobos.gui.CCMenuTypes;
 import com.dragn0007.chocobos.items.CCItemGroup;
 import com.dragn0007.chocobos.items.CCItems;
-import com.dragn0007.chocobos.util.ChocobosCommonConfig;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import com.dragn0007.chocobos.util.CCNetwork;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import software.bernie.geckolib.GeckoLib;
 
 
-@Mod(CrazyChocobos.MODID)
-public class CrazyChocobos
+public class CrazyChocobos implements ModInitializer
 {
     public static final String MODID = "chocobos";
 
-    public CrazyChocobos()
+    @Override
+    public void onInitialize()
     {
-        IEventBus eventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        CCItems.register();
+        CCBlocks.register();
+        CCItemGroup.register();
+        EntityTypes.register();
+        CCMenuTypes.register();
 
-        CCItems.register(eventBus);
-        CCBlocks.register(eventBus);
-        CCItemGroup.register(eventBus);
-        EntityTypes.ENTITY_TYPES.register(eventBus);
-        CCMenuTypes.register(eventBus);
+        FabricDefaultAttributeRegistry.register(EntityTypes.CHOCOBO_ENTITY.get(), com.dragn0007.chocobos.entities.Chocobo.createBaseChocoboAttributes());
+
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            com.dragn0007.chocobos.world.SpawnReplacer.onSpawn(entity, world);
+        });
 
         GeckoLib.initialize();
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ChocobosCommonConfig.SPEC, "crazy-chocobos-common.toml");
-
-        MinecraftForge.EVENT_BUS.register(this);
+        CCNetwork.register();
     }
 }

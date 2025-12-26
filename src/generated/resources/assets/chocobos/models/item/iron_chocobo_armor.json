@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "chocobos:item/iron_chocobo_armor"
-  }
-}

@@ -1,6 +1,0 @@
-{
-  "type": "forge:add_features",
-  "biomes": "#forge:is_hot",
-  "features": "chocobos:chocobo_nest_placed",
-  "step": "vegetal_decoration"
-}

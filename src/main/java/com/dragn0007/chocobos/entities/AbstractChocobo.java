@@ -32,7 +32,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WoolCarpetBlock;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.network.FriendlyByteBuf;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -55,12 +59,23 @@ public abstract class AbstractChocobo extends AbstractChestedHorse {
     public abstract void playEmote(String emoteName, String loopType);
 
     public void openInventory(Player player) {
-        if(player instanceof ServerPlayer serverPlayer && this.isTamed()) {
-            NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider((containerId, inventory, p) -> {
-                return new ChocoboMenu(containerId, inventory, this.inventory, this);
-            }, this.getDisplayName()), (data) -> {
-                data.writeInt(this.getInventorySize());
-                data.writeInt(this.getId());
+        if (player instanceof ServerPlayer serverPlayer && this.isTamed()) {
+            serverPlayer.openMenu(new ExtendedScreenHandlerFactory() {
+                @Override
+                public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buf) {
+                    buf.writeInt(AbstractChocobo.this.getInventorySize());
+                    buf.writeInt(AbstractChocobo.this.getId());
+                }
+
+                @Override
+                public Component getDisplayName() {
+                    return AbstractChocobo.this.getDisplayName();
+                }
+
+                @Override
+                public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+                    return new ChocoboMenu(containerId, inventory, AbstractChocobo.this.inventory, AbstractChocobo.this);
+                }
             });
         }
     }

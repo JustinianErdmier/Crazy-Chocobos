@@ -9,10 +9,10 @@ public class CCTags {
 
     public static class Items {
 
-        public static final TagKey<Item> EGG = forgeTag("egg");
+        public static final TagKey<Item> EGG = commonTag("eggs");
 
-        public static TagKey<Item> forgeTag (String name) {
-            return ItemTags.create(new ResourceLocation("forge", name));
+        public static TagKey<Item> commonTag (String name) {
+            return ItemTags.create(new ResourceLocation("c", name));
         }
     }
 

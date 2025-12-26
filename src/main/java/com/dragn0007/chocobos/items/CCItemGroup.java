@@ -2,21 +2,20 @@ package com.dragn0007.chocobos.items;
 
 import com.dragn0007.chocobos.CrazyChocobos;
 import com.dragn0007.chocobos.blocks.CCBlocks;
-import net.minecraft.core.registries.Registries;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
 
 public class CCItemGroup {
 
-    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
-            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CrazyChocobos.MODID);
-
-    public static final RegistryObject<CreativeModeTab> CHOCOBO_GROUP = CREATIVE_MODE_TABS.register("chocobos",
-            () -> CreativeModeTab.builder().icon(() -> new ItemStack(CCItems.CHOCOBO_ICON.get())).title(Component.translatable("itemGroup.chocobos"))
+    public static final CreativeModeTab CHOCOBO_GROUP = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
+            new ResourceLocation(CrazyChocobos.MODID, "chocobos"),
+            FabricItemGroup.builder().icon(() -> new ItemStack(CCItems.CHOCOBO_ICON.get()))
+                    .title(Component.translatable("itemGroup.chocobos"))
                     .displayItems((displayParameters, output) -> {
                         output.accept(CCItems.CHOCOBO_SPAWN_EGG.get());
                         output.accept(CCItems.CHOCOBO_EGG.get());
@@ -31,7 +30,6 @@ public class CCItemGroup {
                         output.accept(CCItems.NETHERITE_CHOCOBO_ARMOR.get());
                     }).build());
 
-    public static void register(IEventBus eventBus) {
-        CREATIVE_MODE_TABS.register(eventBus);
+    public static void register() {
     }
 }

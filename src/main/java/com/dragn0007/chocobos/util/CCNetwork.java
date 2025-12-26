@@ -2,142 +2,79 @@ package com.dragn0007.chocobos.util;
 
 import com.dragn0007.chocobos.CrazyChocobos;
 import com.dragn0007.chocobos.entities.AbstractChocobo;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
 
-import java.util.function.Supplier;
-
-@Mod.EventBusSubscriber(modid = CrazyChocobos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class CCNetwork {
 
-    public static class HandleHorseSpeedRequest {
-        private final int speedMod;
+    public static final ResourceLocation SPEED_REQUEST_ID = new ResourceLocation(CrazyChocobos.MODID, "speed_request");
+    public static final ResourceLocation PLAY_EMOTE_REQUEST_ID = new ResourceLocation(CrazyChocobos.MODID, "play_emote_request");
+    public static final ResourceLocation PLAY_EMOTE_RESPONSE_ID = new ResourceLocation(CrazyChocobos.MODID, "play_emote_response");
 
-        public HandleHorseSpeedRequest(int speedMod) {
-            this.speedMod = speedMod;
-        }
-
-        public static void encode(HandleHorseSpeedRequest msg, FriendlyByteBuf buffer) {
-            buffer.writeInt(msg.speedMod);
-        }
-
-        public static HandleHorseSpeedRequest decode(FriendlyByteBuf buffer) {
-            return new HandleHorseSpeedRequest(buffer.readInt());
-        }
-
-        public static void handle(HandleHorseSpeedRequest msg, Supplier<NetworkEvent.Context> context) {
-            NetworkEvent.Context ctx = context.get();
-            ctx.enqueueWork(() -> {
-                ServerPlayer player = ctx.getSender();
-                if(player != null) {
-                    if(player.getVehicle() instanceof AbstractChocobo oHorse) {
-                        oHorse.handleSpeedRequest(msg.speedMod);
-                    }
+    public static void register() {
+        ServerPlayNetworking.registerGlobalReceiver(SPEED_REQUEST_ID, (server, player, handler, buf, responseSender) -> {
+            int speedMod = buf.readInt();
+            server.execute(() -> {
+                if (player.getVehicle() instanceof AbstractChocobo chocobo) {
+                    chocobo.handleSpeedRequest(speedMod);
                 }
             });
-            ctx.setPacketHandled(true);
-        }
-    }
-
-    public static class PlayEmoteRequest {
-        public final String emoteName;
-        public final String loopType;
-
-        public PlayEmoteRequest(String emoteName, String loopType) {
-            this.emoteName = emoteName;
-            this.loopType = loopType;
-        }
-
-        public static void encode(PlayEmoteRequest msg, FriendlyByteBuf buffer) {
-            buffer.writeUtf(msg.emoteName);
-            buffer.writeUtf(msg.loopType);
-        }
-
-        public static PlayEmoteRequest decode(FriendlyByteBuf buffer) {
-            String emoteName = buffer.readUtf();
-            String loopType = buffer.readUtf();
-            return new PlayEmoteRequest(emoteName, loopType);
-        }
-
-        public static void handle(PlayEmoteRequest msg, Supplier<NetworkEvent.Context> context) {
-            NetworkEvent.Context ctx = context.get();
-            ctx.enqueueWork(() -> {
-                ServerPlayer player = ctx.getSender();
-                if(player != null) {
-                    if(player.getVehicle() instanceof AbstractChocobo chocobo) {
-                        int id = chocobo.getId();
-                        INSTANCE.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> chocobo), new PlayEmoteResponse(id, msg.emoteName, msg.loopType));
-                    }
-                }
-            });
-            ctx.setPacketHandled(true);
-        }
-    }
-
-    public static class PlayEmoteResponse {
-        public final int id;
-        public final String emoteName;
-        public final String loopType;
-
-        public PlayEmoteResponse(int id, String emoteName, String loopType) {
-            this.id = id;
-            this.emoteName = emoteName;
-            this.loopType = loopType;
-        }
-
-        public static void encode(PlayEmoteResponse msg, FriendlyByteBuf buffer) {
-            buffer.writeInt(msg.id);
-            buffer.writeUtf(msg.emoteName);
-            buffer.writeUtf(msg.loopType);
-        }
-
-        public static PlayEmoteResponse decode(FriendlyByteBuf buffer) {
-            int id = buffer.readInt();
-            String emoteName = buffer.readUtf();
-            String loopType = buffer.readUtf();
-            return new PlayEmoteResponse(id, emoteName, loopType);
-        }
-
-        public static void handle(PlayEmoteResponse msg, Supplier<NetworkEvent.Context> context) {
-            NetworkEvent.Context ctx = context.get();
-            ctx.enqueueWork(() -> {
-                ClientLevel level = Minecraft.getInstance().level;
-                if(level != null) {
-                    Entity entity = level.getEntity(msg.id);
-                    if(entity instanceof AbstractChocobo oHorse) {
-                        oHorse.playEmote(msg.emoteName, msg.loopType);
-                    }
-                }
-            });
-            ctx.setPacketHandled(true);
-        }
-    }
-
-    public static final String PROTOCOL_VERSION = "1";
-    public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(CrazyChocobos.MODID, "cc_network"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
-    );
-
-    @SubscribeEvent
-    public static void commonSetupEvent(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            INSTANCE.registerMessage(0, HandleHorseSpeedRequest.class, HandleHorseSpeedRequest::encode, HandleHorseSpeedRequest::decode, HandleHorseSpeedRequest::handle);
-            INSTANCE.registerMessage(1, PlayEmoteRequest.class, PlayEmoteRequest::encode, PlayEmoteRequest::decode, PlayEmoteRequest::handle);
-            INSTANCE.registerMessage(2, PlayEmoteResponse.class, PlayEmoteResponse::encode, PlayEmoteResponse::decode, PlayEmoteResponse::handle);
         });
+
+        ServerPlayNetworking.registerGlobalReceiver(PLAY_EMOTE_REQUEST_ID, (server, player, handler, buf, responseSender) -> {
+            String emoteName = buf.readUtf();
+            String loopType = buf.readUtf();
+            server.execute(() -> {
+                if (player.getVehicle() instanceof AbstractChocobo chocobo) {
+                    FriendlyByteBuf responseBuf = PacketByteBufs.create();
+                    responseBuf.writeInt(chocobo.getId());
+                    responseBuf.writeUtf(emoteName);
+                    responseBuf.writeUtf(loopType);
+
+                    for (ServerPlayer trackingPlayer : PlayerLookup.tracking(chocobo)) {
+                        ServerPlayNetworking.send(trackingPlayer, PLAY_EMOTE_RESPONSE_ID, responseBuf);
+                    }
+                    ServerPlayNetworking.send(player, PLAY_EMOTE_RESPONSE_ID, responseBuf);
+                }
+            });
+        });
+    }
+
+    public static void registerClient() {
+        ClientPlayNetworking.registerGlobalReceiver(PLAY_EMOTE_RESPONSE_ID, (client, handler, buf, responseSender) -> {
+            int id = buf.readInt();
+            String emoteName = buf.readUtf();
+            String loopType = buf.readUtf();
+            client.execute(() -> {
+                ClientLevel level = client.level;
+                if (level != null) {
+                    Entity entity = level.getEntity(id);
+                    if (entity instanceof AbstractChocobo chocobo) {
+                        chocobo.playEmote(emoteName, loopType);
+                    }
+                }
+            });
+        });
+    }
+
+    public static void sendSpeedRequest(int speedMod) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeInt(speedMod);
+        ClientPlayNetworking.send(SPEED_REQUEST_ID, buf);
+    }
+
+    public static void sendEmoteRequest(String emoteName, String loopType) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeUtf(emoteName);
+        buf.writeUtf(loopType);
+        ClientPlayNetworking.send(PLAY_EMOTE_REQUEST_ID, buf);
     }
 }
